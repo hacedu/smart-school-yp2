@@ -1,0 +1,8 @@
+(function(root){'use strict';
+const range=(a,b)=>Array.from({length:Math.max(0,b-a+1)},(_,i)=>a+i);
+const round=x=>Math.round((x+Math.sign(x)*Number.EPSILON)*100)/100;
+function calculate(d,a,b,annual=false){const ws=range(a,b), split=d.config.semester1_end_week, versions=new Map(d.weeks.map(w=>[w.week,w.rule_version])), scores=new Map(d.scores.map(s=>[String(s.class_id)+':'+s.week,s]));
+const rows=d.classes.map(c=>{const entries=ws.map(w=>scores.get(String(c.id)+':'+w)||null);const avg=e=>{const v=e.filter(Boolean);return v.length?v.reduce((s,x)=>s+Number(x.total_score),0)/v.length:null;};const h1=avg(entries.filter((_,i)=>ws[i]<=split)),h2=avg(entries.filter((_,i)=>ws[i]>split));const raw=annual?(h1===null||h2===null?null:(h1+h2)/2):avg(entries);const total=raw===null?null:round(raw);const t=d.thresholds.find(t=>t.rule_version===versions.get(b)&&t.group_name===c.group_name);const grade=total===null||!t?null:total>=Number(t.min_a)?'A':total>=Number(t.min_b)?'B':total>=Number(t.min_c)?'C':'D';const count=entries.filter(Boolean).length;return {...c,entries,h1,h2,total,grade,count,missing:ws.length-count,counts:['A','B','C','D'].map(g=>entries.filter(e=>e?.classification===g).length),rank:null};});
+for(const g of new Set(rows.map(r=>r.group_name))){const list=rows.filter(r=>r.group_name===g&&r.total!==null).sort((a,b)=>b.total-a.total);list.forEach((r,i)=>r.rank=i&&r.total===list[i-1].total?list[i-1].rank:i+1);}
+return {rows,ws,official:rows.length>0&&rows.every(r=>r.missing===0&&r.grade!==null),has:rows.some(r=>r.count>0)};}
+const api={calculate,range};if(typeof module!=='undefined')module.exports=api;else root.Report259=api;})(typeof globalThis!=='undefined'?globalThis:this);

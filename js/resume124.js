@@ -1,0 +1,1 @@
+(async()=>{const a=el('resumeAdmin124');async function refresh(){a.hidden=true;try{const {session}=await query(db.auth.getSession());if(session&&!Session125.expired()&&await isAdmin())a.hidden=false;}catch{}}if(!db)return;db.auth.onAuthStateChange(()=>setTimeout(refresh,0));await refresh();})();
